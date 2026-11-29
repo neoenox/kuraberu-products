@@ -285,9 +285,7 @@ describe("external link artifact restore", () => {
 });
 
 
-it(
-  "warns but preserves the URL and streak for Garmin timeouts",
-  async () => {
+it("warns but preserves the URL and streak for Garmin timeouts", async () => {
   const directory = mkdtempSync(join(tmpdir(), "link-garmin-timeout-"));
   try {
     const statePath = join(directory, "state.json");
@@ -306,15 +304,15 @@ it(
       await expect(
         checkExternalLinkReachability({ directory, statePath, fetchImpl }),
       ).resolves.toBeDefined();
-      expect(
-        loadLinkState(statePath).urls[url].consecutiveInconclusive,
-      ).toBe(count);
+      expect(loadLinkState(statePath).urls[url].consecutiveInconclusive).toBe(
+        count,
+      );
       expect(loadLinkState(statePath).urls[url].lastReason).toBe("timeout");
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });
-  },
-);
+  }
+});
 
 it("keeps the host policy restricted to Garmin timeouts", () => {
   expect(HOST_TIMEOUT_WARN_ONLY).toEqual(
