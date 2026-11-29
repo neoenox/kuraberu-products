@@ -1,9 +1,9 @@
 name: temporary Garmin test formatting artifact
 
 on:
-  push:
+  pull_request:
     branches:
-      - fix/garmin-timeout-policy-issue1212-20261130
+      - main
 
 permissions:
   contents: read
