@@ -17,7 +17,10 @@ import { tmpdir } from "node:os";
 
 const linkCheck = (await import(
   "../scripts/check-external-link-reachability.mjs"
-)) as any;
+)) as unknown as {
+  HOST_TIMEOUT_WARN_ONLY: Set<string>;
+  isHostTimeoutWarnOnly: (url: string, reason: string) => boolean;
+};
 
 describe("external link workflow persistence", () => {
   const workflow = parse(
@@ -313,16 +316,24 @@ it("warns but preserves the URL and streak for Garmin timeouts", async () => {
 });
 
 it("keeps the host policy restricted to Garmin timeouts", () => {
-  expect(linkCheck.HOST_TIMEOUT_WARN_ONLY).toEqual(new Set(["www.garmin.co.jp"]));
+  expect(linkCheck.HOST_TIMEOUT_WARN_ONLY).toEqual(
+    new Set(["www.garmin.co.jp"]),
+  );
   expect(
-    linkCheck.isHostTimeoutWarnOnly("https://www.garmin.co.jp/product", "timeout"),
+    linkCheck.isHostTimeoutWarnOnly(
+      "https://www.garmin.co.jp/product",
+      "timeout",
+    ),
   ).toBe(true);
   expect(
-    linkCheck.isHostTimeoutWarnOnly("https://www.garmin.co.jp/product", "network-error"),
+    linkCheck.isHostTimeoutWarnOnly(
+      "https://www.garmin.co.jp/product",
+      "network-error",
+    ),
   ).toBe(false);
-  expect(linkCheck.isHostTimeoutWarnOnly("https://example.test/product", "timeout")).toBe(
-    false,
-  );
+  expect(
+    linkCheck.isHostTimeoutWarnOnly("https://example.test/product", "timeout"),
+  ).toBe(false);
 });
 
 it("still fails definitive Garmin 404 results", async () => {
