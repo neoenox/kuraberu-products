@@ -15,7 +15,9 @@ import { parse } from "yaml";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const linkCheck = (await import("../scripts/check-external-link-reachability.mjs")) as any;
+const linkCheck = (await import(
+  "../scripts/check-external-link-reachability.mjs"
+)) as any;
 
 describe("external link workflow persistence", () => {
   const workflow = parse(
@@ -316,9 +318,9 @@ it("keeps the host policy restricted to Garmin timeouts", () => {
     linkCheck.isHostTimeoutWarnOnly("https://www.garmin.co.jp/product", "timeout"),
   ).toBe(true);
   expect(
-    isHostTimeoutWarnOnly("https://www.garmin.co.jp/product", "network-error"),
+    linkCheck.isHostTimeoutWarnOnly("https://www.garmin.co.jp/product", "network-error"),
   ).toBe(false);
-  expect(isHostTimeoutWarnOnly("https://example.test/product", "timeout")).toBe(
+  expect(linkCheck.isHostTimeoutWarnOnly("https://example.test/product", "timeout")).toBe(
     false,
   );
 });
