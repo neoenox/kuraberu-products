@@ -285,39 +285,40 @@ describe("external link artifact restore", () => {
 });
 
 
-it("warns but preserves the URL and streak for Garmin timeouts", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "link-garmin-timeout-"));
-  try {
-    const statePath = join(directory, "state.json");
-    const url =
-      "https://www.garmin.co.jp/products/wearables/forerunner-570-42-black/";
-    writeFileSync(
-      join(directory, "index.html"),
-      `<a href="${url}">Garmin</a>`,
-    );
-    const fetchImpl = vi.fn(async () => {
-      throw Object.assign(new Error("request timed out"), {
-        name: "AbortError",
-      });
-    });
-    for (let count = 1; count <= 8; count += 1) {
-      await expect(
-        checkExternalLinkReachability({ directory, statePath, fetchImpl }),
-      ).resolves.toBeDefined();
-      expect(loadLinkState(statePath).urls[url].consecutiveInconclusive).toBe(
-        count,
+it(
+  "warns but preserves the URL and streak for Garmin timeouts",
+  async () => {
+    const directory = mkdtempSync(join(tmpdir(), "link-garmin-timeout-"));
+    try {
+      const statePath = join(directory, "state.json");
+      const url =
+        "https://www.garmin.co.jp/products/wearables/forerunner-570-42-black/";
+      writeFileSync(
+        join(directory, "index.html"),
+        `<a href="${url}">Garmin</a>`,
       );
-      expect(loadLinkState(statePath).urls[url].lastReason).toBe("timeout");
+      const fetchImpl = vi.fn(async () => {
+        throw Object.assign(new Error("request timed out"), {
+          name: "AbortError",
+        });
+      });
+      for (let count = 1; count <= 8; count += 1) {
+        await expect(
+          checkExternalLinkReachability({ directory, statePath, fetchImpl }),
+        ).resolves.toBeDefined();
+        expect(
+          loadLinkState(statePath).urls[url].consecutiveInconclusive,
+        ).toBe(count);
+        expect(loadLinkState(statePath).urls[url].lastReason).toBe("timeout");
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
     }
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+  },
+);
 
 it("keeps the host policy restricted to Garmin timeouts", () => {
-  expect(HOST_TIMEOUT_WARN_ONLY).toEqual(
-    new Set(["www.garmin.co.jp"]),
-  );
+  expect(HOST_TIMEOUT_WARN_ONLY).toEqual(new Set(["www.garmin.co.jp"]));
   expect(
     isHostTimeoutWarnOnly("https://www.garmin.co.jp/product", "timeout"),
   ).toBe(true);
