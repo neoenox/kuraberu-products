@@ -285,7 +285,9 @@ describe("external link artifact restore", () => {
 });
 
 
-it("warns but preserves the URL and streak for Garmin timeouts", async () => {
+it(
+  "warns but preserves the URL and streak for Garmin timeouts",
+  async () => {
   const directory = mkdtempSync(join(tmpdir(), "link-garmin-timeout-"));
   try {
     const statePath = join(directory, "state.json");
@@ -311,11 +313,13 @@ it("warns but preserves the URL and streak for Garmin timeouts", async () => {
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });
-  }
-});
+  },
+);
 
 it("keeps the host policy restricted to Garmin timeouts", () => {
-  expect(HOST_TIMEOUT_WARN_ONLY).toEqual(new Set(["www.garmin.co.jp"]));
+  expect(HOST_TIMEOUT_WARN_ONLY).toEqual(
+    new Set(["www.garmin.co.jp"]),
+  );
   expect(
     isHostTimeoutWarnOnly("https://www.garmin.co.jp/product", "timeout"),
   ).toBe(true);
