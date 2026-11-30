@@ -14,6 +14,20 @@ export const LINK_STATE_ARTIFACT_NAME = "external-link-state";
 export const INCONCLUSIVE_WARN_THRESHOLD = 3; // consecutive inconclusive → warning
 export const INCONCLUSIVE_FAIL_THRESHOLD = 7; // consecutive inconclusive → BLOCKER
 
+// Garmin Japan's product host may time out while remaining reachable from a normal browser.
+// Only its timeout is warning-only; definitive 404/410 and other inconclusive outcomes
+// continue to use the global failure policy. Keep the URL and streak in persisted state.
+export const HOST_TIMEOUT_WARN_ONLY = new Set(["www.garmin.co.jp"]);
+
+export function isHostTimeoutWarnOnly(url, reason) {
+  if (reason !== "timeout") return false;
+  try {
+    return HOST_TIMEOUT_WARN_ONLY.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Load link state from disk. Returns { urls: { [url]: LinkEntry } }.
  */
@@ -263,9 +277,16 @@ export async function checkExternalLinkReachability({
     state.urls[url] = updateLinkEntry(prev, result.outcome, result.reason);
     const entry = state.urls[url];
 
-    // Check consecutive failure thresholds
+    // Check consecutive failure thresholds. A Garmin host timeout is warning-only
+    // after the bounded 10-second probe; keep its URL and streak for manual review.
     const consecutive = entry.consecutiveInconclusive || 0;
-    if (consecutive >= INCONCLUSIVE_FAIL_THRESHOLD) {
+    if (isHostTimeoutWarnOnly(url, entry.lastReason)) {
+      if (consecutive >= INCONCLUSIVE_WARN_THRESHOLD) {
+        warnings.push(
+          `${url}: ${consecutive} consecutive timeouts; host-specific warning-only policy, manual verification still required`,
+        );
+      }
+    } else if (consecutive >= INCONCLUSIVE_FAIL_THRESHOLD) {
       errors.push(
         `${url}: ${consecutive} consecutive inconclusive results (last: ${entry.lastReason ?? "unknown"}) — needs human review`,
       );

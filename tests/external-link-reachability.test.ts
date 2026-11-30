@@ -15,6 +15,12 @@ import { parse } from "yaml";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
+const linkCheck =
+  (await import("../scripts/check-external-link-reachability.mjs")) as unknown as {
+    HOST_TIMEOUT_WARN_ONLY: Set<string>;
+    isHostTimeoutWarnOnly: (url: string, reason: string) => boolean;
+  };
+
 describe("external link workflow persistence", () => {
   const workflow = parse(
     readFileSync(".github/workflows/check-external-links.yml", "utf8"),
@@ -280,6 +286,70 @@ describe("external link artifact restore", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+});
+
+it("warns but preserves the URL and streak for Garmin timeouts", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "link-garmin-timeout-"));
+  try {
+    const statePath = join(directory, "state.json");
+    const url =
+      "https://www.garmin.co.jp/products/wearables/forerunner-570-42-black/";
+    writeFileSync(join(directory, "index.html"), `<a href="${url}">Garmin</a>`);
+    const fetchImpl = vi.fn(async () => {
+      throw Object.assign(new Error("request timed out"), {
+        name: "AbortError",
+      });
+    });
+    for (let count = 1; count <= 8; count += 1) {
+      await expect(
+        checkExternalLinkReachability({ directory, statePath, fetchImpl }),
+      ).resolves.toBeDefined();
+      expect(loadLinkState(statePath).urls[url].consecutiveInconclusive).toBe(
+        count,
+      );
+      expect(loadLinkState(statePath).urls[url].lastReason).toBe("timeout");
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it("keeps the host policy restricted to Garmin timeouts", () => {
+  expect(linkCheck.HOST_TIMEOUT_WARN_ONLY).toEqual(
+    new Set(["www.garmin.co.jp"]),
+  );
+  expect(
+    linkCheck.isHostTimeoutWarnOnly(
+      "https://www.garmin.co.jp/product",
+      "timeout",
+    ),
+  ).toBe(true);
+  expect(
+    linkCheck.isHostTimeoutWarnOnly(
+      "https://www.garmin.co.jp/product",
+      "network-error",
+    ),
+  ).toBe(false);
+  expect(
+    linkCheck.isHostTimeoutWarnOnly("https://example.test/product", "timeout"),
+  ).toBe(false);
+});
+
+it("still fails definitive Garmin 404 results", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "link-garmin-404-"));
+  try {
+    const statePath = join(directory, "state.json");
+    writeFileSync(
+      join(directory, "index.html"),
+      '<a href="https://www.garmin.co.jp/products/wearables/forerunner-570-42-black/">Garmin</a>',
+    );
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 404 }));
+    await expect(
+      checkExternalLinkReachability({ directory, statePath, fetchImpl }),
+    ).rejects.toThrow("broken external links");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 describe("external link reachability classification", () => {
