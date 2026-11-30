@@ -15,12 +15,11 @@ import { parse } from "yaml";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const linkCheck = (await import(
-  "../scripts/check-external-link-reachability.mjs"
-)) as unknown as {
-  HOST_TIMEOUT_WARN_ONLY: Set<string>;
-  isHostTimeoutWarnOnly: (url: string, reason: string) => boolean;
-};
+const linkCheck =
+  (await import("../scripts/check-external-link-reachability.mjs")) as unknown as {
+    HOST_TIMEOUT_WARN_ONLY: Set<string>;
+    isHostTimeoutWarnOnly: (url: string, reason: string) => boolean;
+  };
 
 describe("external link workflow persistence", () => {
   const workflow = parse(
@@ -105,7 +104,8 @@ describe("external link artifact restore", () => {
         );
         return "";
       }
-      if (args[1].includes("/artifacts")) return JSON.stringify([{ artifacts }]);
+      if (args[1].includes("/artifacts"))
+        return JSON.stringify([{ artifacts }]);
       const id = Number(args[1].split("/").at(-1));
       return JSON.stringify({
         workflow_id: id === 80 ? 2 : 1,
