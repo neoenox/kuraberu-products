@@ -105,8 +105,7 @@ describe("external link artifact restore", () => {
         );
         return "";
       }
-      if (args[1].includes("/artifacts"))
-        return JSON.stringify([{ artifacts }]);
+      if (args[1].includes("/artifacts")) return JSON.stringify([{ artifacts }]);
       const id = Number(args[1].split("/").at(-1));
       return JSON.stringify({
         workflow_id: id === 80 ? 2 : 1,
